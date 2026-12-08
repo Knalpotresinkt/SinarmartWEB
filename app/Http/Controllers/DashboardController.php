@@ -16,6 +16,11 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
+        // Alihkan otomatis ke Portal Pemasok jika akun ber-peran pemasok
+        if ($user->peran === 'pemasok') {
+            return redirect()->route('pemasok.portal');
+        }
+
         $stokMenipis = Barang::whereColumn('stok', '<=', 'stok_minimum')
             ->where('aktif', 1)
             ->get();

@@ -13,7 +13,9 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
-            return redirect()->route('dashboard');
+            return Auth::user()->peran === 'pemasok'
+                ? redirect()->route('pemasok.portal')
+                : redirect()->route('dashboard');
         }
         return view('auth.login');
     }
@@ -55,6 +57,10 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         JejakPerubahan::catat('pengguna', 'LOGIN', null, $pengguna->username, "Login berhasil ({$pengguna->peran})");
+
+        if ($pengguna->peran === 'pemasok') {
+            return redirect()->route('pemasok.portal')->with('sukses', "Selamat datang, {$pengguna->nama}!");
+        }
 
         return redirect()->route('dashboard')->with('sukses', "Selamat datang, {$pengguna->nama}!");
     }

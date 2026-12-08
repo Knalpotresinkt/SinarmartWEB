@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PemasokPortalController;
 use App\Http\Controllers\PengadaanController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PenjualanController;
@@ -68,6 +69,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/pos/sync', [PenjualanController::class, 'syncIndex'])->name('pos.sync.index');
         Route::post('/pos/sync/simulasi', [PenjualanController::class, 'simulasiPending'])->name('pos.sync.simulasi');
         Route::post('/pos/sync/{kunci}/kirim', [PenjualanController::class, 'kirimUlang'])->name('pos.sync.kirim');
+    });
+
+    // Akses Khusus Pemasok (Uji No. 29 - 31)
+    Route::middleware('role:pemasok')->group(function () {
+        Route::get('/portal-pemasok', [PemasokPortalController::class, 'index'])->name('pemasok.portal');
     });
 
     // Akses Bersama Kasir & Pemilik

@@ -104,7 +104,7 @@
     <header class="no-print max-w-7xl w-full mx-auto px-4 pt-5 pb-2">
         <nav class="saweria-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="flex items-center gap-2.5">
+                <a href="{{ auth()->check() ? (auth()->user()->peran === 'pemasok' ? route('pemasok.portal') : route('dashboard')) : route('login') }}" class="flex items-center gap-2.5">
                     <span class="w-10 h-10 rounded-xl bg-[#FBBF24] text-zinc-900 border-2 border-zinc-900 flex items-center justify-center font-extrabold text-lg shadow-[2px_2px_0px_#18181b]">SM</span>
                     <div>
                         <span class="font-extrabold text-lg tracking-tight block leading-none">SINAR MART</span>
@@ -125,7 +125,11 @@
                 </button>
 
                 @auth
-                <a href="{{ route('dashboard') }}" class="saweria-btn px-3.5 py-1.5 {{ request()->routeIs('dashboard') ? 'bg-[#FBBF24] text-zinc-900' : 'bg-white' }}">Dashboard</a>
+                @if(auth()->user()->peran === 'pemasok')
+                    <a href="{{ route('pemasok.portal') }}" class="saweria-btn px-3.5 py-1.5 {{ request()->routeIs('pemasok.portal') ? 'bg-[#FBBF24] text-zinc-900' : 'bg-white' }}">Portal Pemasok</a>
+                @else
+                    <a href="{{ route('dashboard') }}" class="saweria-btn px-3.5 py-1.5 {{ request()->routeIs('dashboard') ? 'bg-[#FBBF24] text-zinc-900' : 'bg-white' }}">Dashboard</a>
+                @endif
 
                 @if(in_array(auth()->user()->peran, ['pemilik', 'admin_gudang']))
                     <a href="{{ route('barang.index') }}" class="saweria-btn px-3.5 py-1.5 {{ request()->routeIs('barang.*') ? 'bg-[#FBBF24] text-zinc-900' : 'bg-white' }}">Barang</a>

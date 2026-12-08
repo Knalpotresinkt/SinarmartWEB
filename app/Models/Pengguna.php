@@ -10,11 +10,16 @@ class Pengguna extends Authenticatable
     protected $primaryKey = 'id';
     public $timestamps = false;
 
-    protected $fillable = ['nama', 'username', 'password_hash', 'peran', 'aktif'];
+    protected $fillable = ['nama', 'username', 'password_hash', 'peran', 'pemasok_id', 'aktif'];
     protected $hidden = ['password_hash'];
 
     public function getAuthPassword()
     {
         return $this->password_hash;
+    }
+
+    public function pemasok()
+    {
+        return $this->belongsTo(Pemasok::class, 'pemasok_id', 'id');
     }
 }

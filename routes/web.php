@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/pengadaan', [PengadaanController::class, 'index'])->name('pengadaan.index');
         Route::post('/pengadaan/pemasok', [PengadaanController::class, 'storePemasok'])->name('pengadaan.pemasok.store');
+        Route::post('/pengadaan/pesanan', [PengadaanController::class, 'storePesanan'])->name('pengadaan.pesanan.store');
         Route::post('/pengadaan/terima', [PengadaanController::class, 'storePenerimaan'])->name('pengadaan.terima.store');
         Route::post('/pengadaan/{id}/lunasi', [PengadaanController::class, 'lunasi'])->name('pengadaan.lunasi');
     });
@@ -47,6 +48,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/barang/{kode}/harga', [BarangController::class, 'updateHarga'])->name('barang.harga');
         Route::post('/pengadaan/{id}/verifikasi', [PengadaanController::class, 'verifikasi'])->name('pengadaan.verifikasi');
         Route::post('/retur/{id}/verifikasi', [ReturController::class, 'verifikasi'])->name('retur.verifikasi');
+        Route::post('/riwayat-transaksi/{id}/duplikat', [PenjualanController::class, 'tandaiDuplikat'])->name('pos.duplikat');
 
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('/laporan/export-csv', [LaporanController::class, 'exportCsv'])->name('laporan.csv');

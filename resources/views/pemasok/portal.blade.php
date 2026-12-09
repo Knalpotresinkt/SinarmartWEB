@@ -16,8 +16,8 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div class="saweria-card p-5 bg-[#FBBF24] text-zinc-900">
-            <p class="text-xs font-extrabold uppercase">Total Faktur Restok</p>
-            <p class="text-2xl font-extrabold font-mono-code mt-2">{{ $totalFaktur }} Faktur</p>
+            <p class="text-xs font-extrabold uppercase">Pesanan Restok Masuk</p>
+            <p class="text-2xl font-extrabold font-mono-code mt-2">{{ $pesanans->count() }} Pesanan</p>
         </div>
         <div class="saweria-card p-5 bg-[#A78BFA] text-zinc-900">
             <p class="text-xs font-extrabold uppercase">Menunggu Verifikasi Toko</p>
@@ -33,8 +33,40 @@
         </div>
     </div>
 
+
     <div class="saweria-card p-6 overflow-x-auto">
-        <h2 class="text-xl font-extrabold mb-4">Pesanan Restok, Status Penerimaan & Pembayaran Milik Anda</h2>
+        <h2 class="text-xl font-extrabold mb-3">Daftar Pesanan Restok untuk Anda</h2>
+        <table class="w-full text-sm text-left border-collapse">
+            <thead>
+                <tr class="border-b-2 border-zinc-900 bg-[#FAF7F2]">
+                    <th class="p-3">No. Pesanan & Tanggal</th>
+                    <th class="p-3">Barang Dipesan</th>
+                    <th class="p-3">Jumlah Pesan</th>
+                    <th class="p-3">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($pesanans as $po)
+                <tr class="border-b border-zinc-200">
+                    <td class="p-3 font-mono-code text-xs"><b>{{ $po->no_pesanan }}</b><br><span class="text-zinc-500">{{ $po->tanggal }}</span></td>
+                    <td class="p-3 text-xs"><b>{{ $po->barang->nama ?? $po->kode_barang }}</b> ({{ $po->kode_barang }})</td>
+                    <td class="p-3 font-mono-code font-extrabold">{{ $po->jumlah_pesan }}</td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-extrabold border border-zinc-900 text-zinc-900 {{ $po->status === 'Menunggu Penerimaan' ? 'bg-[#FBBF24]' : 'bg-[#34D399]' }}">
+                            {{ strtoupper($po->status) }}
+                        </span>
+                    </td>
+                </tr>
+                @empty
+                <tr><td colspan="4" class="p-5 text-center text-zinc-500">Belum ada pesanan restok untuk Anda.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Tabel Status Penerimaan & Pembayaran (Untuk Screenshot B66 & B67) -->
+    <div class="saweria-card p-6 overflow-x-auto">
+        <h2 class="text-xl font-extrabold mb-4">Status Penerimaan Barang & Pembayaran Milik Anda</h2>
         <table class="w-full text-sm text-left border-collapse">
             <thead>
                 <tr class="border-b-2 border-zinc-900 bg-[#FAF7F2]">
@@ -78,7 +110,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="4" class="p-6 text-center text-zinc-500 font-semibold">Belum ada data pesanan restok atau penerimaan untuk akun pemasok ini.</td>
+                    <td colspan="4" class="p-6 text-center text-zinc-500 font-semibold">Belum ada data penerimaan atau tagihan untuk akun pemasok ini.</td>
                 </tr>
                 @endforelse
             </tbody>

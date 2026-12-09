@@ -7,6 +7,7 @@ use App\Models\DetailPenerimaan;
 use App\Models\JejakPerubahan;
 use App\Models\Pemasok;
 use App\Models\Penerimaan;
+use App\Models\PesananRestok;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -17,9 +18,10 @@ class PengadaanController extends Controller
         $stokMenipis = Barang::whereColumn('stok', '<=', 'stok_minimum')->where('aktif', 1)->get();
         $barangs = Barang::where('aktif', 1)->orderBy('nama')->get();
         $pemasoks = Pemasok::orderBy('nama')->get();
+        $pesanans = PesananRestok::with(['pemasok', 'barang'])->latest('id')->get();
         $penerimaans = Penerimaan::with(['pemasok', 'details.barang'])->latest('id')->get();
 
-        return view('pengadaan.index', compact('stokMenipis', 'barangs', 'pemasoks', 'penerimaans'));
+        return view('pengadaan.index', compact('stokMenipis', 'barangs', 'pemasoks', 'pesanans', 'penerimaans'));
     }
 
     public function storePemasok(Request $request)
@@ -33,6 +35,34 @@ class PengadaanController extends Controller
         JejakPerubahan::catat('pemasok', 'TAMBAH_PEMASOK', null, $pemasok->toArray(), "Tambah pemasok {$pemasok->nama}");
 
         return back()->with('sukses', 'Pemasok baru berhasil ditambahkan.');
+    }
+
+    public function storePesanan(Request $request)
+    {
+        $request->validate([
+            'pemasok_id' => 'required|exists:pemasok,id',
+            'kode_barang' => 'required|exists:barang,kode',
+            'jumlah_pesan' => 'required|integer|min:1',
+            'catatan' => 'nullable|string|max:255',
+        ]);
+
+        $noPesanan = 'PO-' . date('Ymd') . '-' . str_pad(PesananRestok::count() + 1, 4, '0', STR_PAD_LEFT);
+        $barang = Barang::findOrFail($request->kode_barang);
+
+        $pesanan = PesananRestok::create([
+            'no_pesanan' => $noPesanan,
+            'pemasok_id' => $request->pemasok_id,
+            'kode_barang' => $barang->kode,
+            'jumlah_pesan' => (int)$request->jumlah_pesan,
+            'tanggal' => now()->toDateString(),
+            'status' => 'Menunggu Penerimaan',
+            'catatan' => $request->catatan,
+            'dibuat_oleh' => auth()->id(),
+        ]);
+
+        JejakPerubahan::catat('pesanan_restok', 'BUAT_PESANAN_RESTOK', null, $pesanan->toArray(), "Pesanan restok {$noPesanan} ({$barang->nama} x{$request->jumlah_pesan})");
+
+        return back()->with('sukses', "Pesanan restok {$noPesanan} berhasil dibuat dengan status Menunggu Penerimaan.");
     }
 
     public function storePenerimaan(Request $request)
@@ -80,6 +110,12 @@ class PengadaanController extends Controller
                     'jumlah_rusak' => (int)$item['jumlah_rusak'],
                     'catatan' => $item['catatan'] ?? null,
                 ]);
+
+                // Tandai pesanan restok yang cocok menjadi Diterima
+                PesananRestok::where('pemasok_id', $request->pemasok_id)
+                    ->where('kode_barang', $barang->kode)
+                    ->where('status', 'Menunggu Penerimaan')
+                    ->update(['status' => 'Diterima']);
 
                 if (!$adaMasalah) {
                     $barang->increment('stok', (int)$item['jumlah_baik']);

@@ -8,6 +8,7 @@ use App\Models\JejakPerubahan;
 use App\Models\Pengguna;
 use App\Models\Shift;
 use App\Models\Transaksi;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -141,7 +142,7 @@ class PenjualanController extends Controller
         return view('pos.struk', compact('transaksi'));
     }
 
-    public function riwayat(Request $request)
+   public function riwayat(Request $request)
     {
         $query = Transaksi::with(['shift.kasir', 'details.barang'])->latest('waktu');
 
@@ -168,7 +169,83 @@ class PenjualanController extends Controller
         $transaksis = $query->get();
         $totalNominal = $transaksis->sum('total');
 
-        return view('pos.riwayat', compact('transaksis', 'totalNominal'));
+        // Ambil daftar transaksi yang sudah ditandai manual oleh Pemilik
+        $manualDuplikatMap = DB::table('penanda_duplikat')
+            ->pluck('alasan', 'transaksi_id')
+            ->toArray();
+
+        // Deteksi otomatis pasangan transaksi diduga duplikat (kasir sama, rincian & total sama, selisih <= 5 menit)
+        $autoDuplikatIds = [];
+        for ($i = 0; $i < $transaksis->count(); $i++) {
+            for ($j = $i + 1; $j < $transaksis->count(); $j++) {
+                $a = $transaksis[$i];
+                $b = $transaksis[$j];
+
+                $kasirA = $a->shift->kasir_id ?? $a->shift_id;
+                $kasirB = $b->shift->kasir_id ?? $b->shift_id;
+                $rincianA = $a->details->map(fn ($d) => "{$d->kode_barang}:{$d->jumlah}")->sort()->implode('|');
+                $rincianB = $b->details->map(fn ($d) => "{$d->kode_barang}:{$d->jumlah}")->sort()->implode('|');
+                $selisihDetik = abs(Carbon::parse($a->waktu)->diffInSeconds(Carbon::parse($b->waktu)));
+
+                if (
+                    $kasirA === $kasirB &&
+                    (float)$a->total === (float)$b->total &&
+                    $rincianA === $rincianB &&
+                    $selisihDetik <= 300
+                ) {
+                    $autoDuplikatIds[] = $a->id;
+                    $autoDuplikatIds[] = $b->id;
+                }
+            }
+        }
+        $autoDuplikatIds = array_unique($autoDuplikatIds);
+
+        return view('pos.riwayat', compact('transaksis', 'totalNominal', 'autoDuplikatIds', 'manualDuplikatMap'));
+    }
+
+    public function tandaiDuplikat(Request $request, $id)
+    {
+        $trx = Transaksi::findOrFail($id);
+
+        if ($request->aksi === 'batal') {
+            DB::table('penanda_duplikat')->where('transaksi_id', $trx->id)->delete();
+
+            JejakPerubahan::catat(
+                'transaksi',
+                'CABUT_DUPLIKAT',
+                'diduga_duplikat',
+                'normal',
+                "Status diduga duplikat pada {$trx->no_transaksi} dicabut oleh Pemilik"
+            );
+
+            return back()->with('sukses', "Tanda diduga duplikat pada {$trx->no_transaksi} berhasil dicabut.");
+        }
+
+        $request->validate([
+            'alasan' => 'required|string|min:3|max:255',
+        ], [
+            'alasan.required' => 'Alasan penandaan diduga duplikat wajib diisi! Penandaan ditolak jika alasan kosong.',
+            'alasan.min' => 'Alasan penandaan minimal 3 karakter.',
+        ]);
+
+        DB::table('penanda_duplikat')->updateOrInsert(
+            ['transaksi_id' => $trx->id],
+            [
+                'alasan' => $request->alasan,
+                'ditandai_oleh' => auth()->id(),
+                'waktu_ditandai' => now(),
+            ]
+        );
+
+        JejakPerubahan::catat(
+            'transaksi',
+            'TANDAI_DUPLIKAT',
+            'normal',
+            'diduga_duplikat',
+            "Transaksi {$trx->no_transaksi} ditandai Diduga Duplikat. Alasan: {$request->alasan}"
+        );
+
+        return back()->with('peringatan', "Transaksi {$trx->no_transaksi} ditandai sebagai DIDUGA DUPLIKAT dan dicatat pada jejak perubahan.");
     }
 
     public function syncIndex()

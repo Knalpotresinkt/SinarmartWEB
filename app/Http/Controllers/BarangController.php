@@ -29,8 +29,12 @@ class BarangController extends Controller
             'kode.unique' => 'Kode barcode sudah terdaftar! Gunakan kode barcode yang unik.'
         ]);
 
-        if ((float)$request->harga_jual < (float)$request->harga_beli && auth()->user()->peran !== 'pemilik') {
-            return back()->withInput()->with('error', 'Ditolak! Harga jual lebih kecil dari harga beli wajib persetujuan Pemilik.');
+        $otorisasiKhusus = auth()->user()->peran === 'pemilik' && $request->boolean('otorisasi_khusus');
+        if ((float)$request->harga_jual < (float)$request->harga_beli && !$otorisasiKhusus) {
+            return back()->withInput()->with(
+                'error',
+                'Ditolak! Harga jual (Rp' . number_format($request->harga_jual, 0, ',', '.') . ') lebih rendah dari harga beli (Rp' . number_format($request->harga_beli, 0, ',', '.') . ') tanpa otorisasi khusus.'
+            );
         }
 
         $barang = Barang::create([
@@ -62,8 +66,12 @@ class BarangController extends Controller
             'stok_minimum' => 'required|integer|min:0',
         ]);
 
-        if ((float)$request->harga_jual < (float)$request->harga_beli && auth()->user()->peran !== 'pemilik') {
-            return back()->with('error', 'Ditolak! Harga jual di bawah harga beli hanya bisa disimpan oleh Pemilik.');
+        $otorisasiKhusus = auth()->user()->peran === 'pemilik' && $request->boolean('otorisasi_khusus');
+        if ((float)$request->harga_jual < (float)$request->harga_beli && !$otorisasiKhusus) {
+            return back()->withInput()->with(
+                'error',
+                'Ditolak! Harga jual (Rp' . number_format($request->harga_jual, 0, ',', '.') . ') lebih rendah dari harga beli (Rp' . number_format($request->harga_beli, 0, ',', '.') . ') tanpa otorisasi khusus.'
+            );
         }
 
         $lama = $barang->only(['nama', 'kategori', 'satuan', 'harga_beli', 'harga_jual', 'stok_minimum']);
@@ -90,6 +98,14 @@ class BarangController extends Controller
             'harga_jual' => 'required|numeric|min:0',
             'stok_minimum' => 'required|integer|min:0',
         ]);
+
+        $otorisasiKhusus = auth()->user()->peran === 'pemilik' && $request->boolean('otorisasi_khusus');
+        if ((float)$request->harga_jual < (float)$barang->harga_beli && !$otorisasiKhusus) {
+            return back()->withInput()->with(
+                'error',
+                'Ditolak! Harga jual (Rp' . number_format($request->harga_jual, 0, ',', '.') . ') lebih rendah dari harga beli (Rp' . number_format($barang->harga_beli, 0, ',', '.') . ') tanpa otorisasi khusus.'
+            );
+        }
 
         $lama = [
             'harga_beli' => $barang->harga_beli,

@@ -12,7 +12,8 @@ class Transaksi extends Model
 
     protected $fillable = [
         'no_transaksi', 'kunci_idempoten', 'shift_id', 'waktu',
-        'subtotal', 'diskon', 'total', 'metode_bayar', 'nominal_bayar', 'kembalian'
+        'subtotal', 'diskon', 'total', 'metode_bayar', 'nominal_bayar', 'kembalian',
+        'diduga_duplikat', 'alasan_duplikat', 'ditandai_oleh'
     ];
 
     public function shift()
@@ -23,5 +24,10 @@ class Transaksi extends Model
     public function details()
     {
         return $this->hasMany(DetailTransaksi::class, 'transaksi_id', 'id');
+    }
+
+    public function penanda()
+    {
+        return $this->belongsTo(Pengguna::class, 'ditandai_oleh', 'id');
     }
 }
